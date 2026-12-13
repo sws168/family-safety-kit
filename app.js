@@ -1,10 +1,21 @@
 const STORAGE_KEY = "family-safety-card-v2";
+const byId = (id) => document.getElementById(id);
+const methods = [...byId("verify").options].map((option) => option.value);
 const defaultPlan = {
   contacts: Array.from({ length: 3 }, () => ({ name: "", relation: "", phone: "" })),
-  verify: ["回撥原本儲存的電話", "先向 165 反詐騙專線查詢"],
+  verify: [methods[0]],
   safeWord: "",
   firstStep: "先掛斷或停止回覆，不按連結、不操作轉帳。",
 };
+const methodGuidance = [
+  "用通訊錄中原本儲存的電話回撥，和可信任的人確認。",
+  "當面詢問，或另外找一位原本就認識的家人確認。",
+  "自行開啟官方 App，或用卡片背面的客服電話查詢。",
+  "停止操作後，撥打臺灣 165 反詐騙諮詢專線。",
+];
+const guides = [...document.querySelectorAll("[data-case]")];
+const views = [...document.querySelectorAll("[data-view]")];
+const nameInput = byId("contact-name");
 
 const scenarios = [
   {
@@ -40,304 +51,399 @@ const scenarios = [
     answer: 2,
     feedback: "正確。先不匯款、不安裝陌生 App，也不要提供帳密；透過官方來源查證，必要時向當地反詐或警方諮詢。",
   },
+  {
+    title: "來電說你涉及刑案",
+    situation: "一通電話自稱警察，說你的帳戶涉及洗錢，要求你先把錢轉去指定帳戶。",
+    options: [
+      "照對方給的電話回撥，問要匯多少。",
+      "留在線上，請對方把資料寄過來。",
+      "掛斷，自己找警察機關的公開電話查證，或撥 165。",
+    ],
+    answer: 2,
+    feedback: "檢警不會要你把錢轉到「監管帳戶」。掛斷後再找官方電話查證，別用對方提供的號碼。",
+  },
+  {
+    title: "簡訊說包裹要補繳費用",
+    situation: "收到一條沒預期的包裹通知，叫你點連結輸入信用卡資料，否則包裹無法送達。",
+    options: [
+      "打開原購物 App 查訂單，或自己找物流公司的官方客服。",
+      "金額很小，先填卡號看看。",
+      "把簡訊連結轉給朋友，請他幫忙開。",
+    ],
+    answer: 0,
+    feedback: "從原訂單或物流官方管道查詢，先別開訊息附的連結。若已填入卡片資料，直接聯絡發卡銀行。",
+  },
+  {
+    title: "聽到熟悉的聲音要你匯錢",
+    situation: "電話裡的聲音很像自己的家人，對方說遇到急事，請你馬上轉帳。",
+    options: [
+      "聲音聽起來一樣，照著匯款。",
+      "先掛斷，再打通訊錄裡原來的電話；聯絡不上就找其他家人查證。",
+      "請對方再傳一段語音就能確認。",
+    ],
+    answer: 1,
+    feedback: "聲音和影像可能被模仿。掛斷後改用原有聯絡方式，必要時找另一位可信任的家人交叉確認。",
+  },
 ];
 
-let plan = loadPlan();
-let toastTimer;
+let plan = readPlan();
+let noticeTimer;
 
-function loadPlan() {
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function normalizePlan(value) {
+  if (!value || !Array.isArray(value.contacts)) return structuredClone(defaultPlan);
+  const verify = Array.isArray(value.verify)
+    ? [...new Set(value.verify.filter((method) => methods.includes(method)))]
+    : [];
+  return {
+    contacts: defaultPlan.contacts.map((_, index) => {
+      const contact = value.contacts[index];
+      return {
+        name: cleanText(contact?.name, 40),
+        relation: cleanText(contact?.relation, 40),
+        phone: cleanText(contact?.phone, 30),
+      };
+    }),
+    verify: verify.length ? verify : [...defaultPlan.verify],
+    safeWord: cleanText(value.safeWord, 40),
+    firstStep: cleanText(value.firstStep, 80) || defaultPlan.firstStep,
+  };
+}
+
+function readPlan() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!stored || typeof stored !== "object") return structuredClone(defaultPlan);
-    return {
-      contacts: Array.from({ length: 3 }, (_, index) => ({
-        ...defaultPlan.contacts[index],
-        ...(stored.contacts?.[index] ?? {}),
-      })),
-      verify: Array.isArray(stored.verify) ? stored.verify : [...defaultPlan.verify],
-      safeWord: typeof stored.safeWord === "string" ? stored.safeWord : "",
-      firstStep: typeof stored.firstStep === "string" ? stored.firstStep : defaultPlan.firstStep,
-    };
+    return normalizePlan(JSON.parse(localStorage.getItem(STORAGE_KEY)));
   } catch {
     return structuredClone(defaultPlan);
   }
 }
 
-function savePlan(showToast = false) {
+function writePlan(nextPlan) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
-    const status = document.querySelector("#save-status");
-    if (status) status.textContent = `已儲存至此裝置 · ${new Intl.DateTimeFormat("zh-TW", { hour: "2-digit", minute: "2-digit" }).format(new Date())}`;
-    updateCard();
-    updateDashboard();
-    if (showToast) toast("已儲存到這台裝置");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPlan));
+    plan = nextPlan;
+    return true;
   } catch {
-    toast("瀏覽器未能儲存，請檢查裝置空間或隱私設定");
+    showNotice("無法在此瀏覽器儲存，請確認儲存空間或隱私設定。");
+    return false;
   }
 }
 
-function toast(message) {
-  const el = document.querySelector("#toast");
-  el.textContent = message;
-  el.classList.add("is-visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("is-visible"), 2400);
+function showNotice(message) {
+  byId("notice").textContent = message;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { byId("notice").textContent = ""; }, 4500);
 }
 
-function showView(name) {
-  document.querySelectorAll("[data-view]").forEach((view) => {
-    view.hidden = view.dataset.view !== name;
-  });
-  document.querySelectorAll("[data-nav]").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.nav === name);
-  });
-  if (name === "card") updateCard();
-  if (name === "plan") renderContacts();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function currentRoute() {
+  return location.hash.slice(1);
 }
 
-function renderContacts() {
-  const list = document.querySelector("#contacts");
-  list.replaceChildren();
+function renderRoute(moveFocus) {
+  const route = currentRoute();
+  const requestedView = route.startsWith("topic/") ? "library" : route === "plan" ? "card" : route;
+  const view = views.some((section) => section.dataset.view === requestedView) ? requestedView : "home";
+  const activeView = views.find((section) => section.dataset.view === view);
+  for (const section of views) section.hidden = section !== activeView;
+  for (const link of document.querySelectorAll("[data-nav]")) {
+    if (link.hash === "#" + view || (view === "library" && link.hash === "#practice")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+
+  const selected = guides.find((guide) => guide.id === route);
+  const visibleGuide = selected ?? guides[0];
+  byId("help").classList.toggle("has-selected", Boolean(selected));
+  for (const guide of guides) guide.hidden = guide !== visibleGuide;
+  const paymentOptions = byId("payment-options");
+  paymentOptions.hidden = visibleGuide.dataset.caseGroup !== "sent";
+  for (const link of paymentOptions.querySelectorAll("a")) {
+    if (link.hash === "#" + visibleGuide.id) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+  for (const link of document.querySelectorAll("[data-case-link]")) {
+    if (selected && link.hash === "#" + (selected.dataset.caseGroup ?? selected.id)) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+
+  if (moveFocus || selected || route === "help") {
+    const target = selected?.querySelector("h3")
+      ?? (route === "help" ? byId("help-title") : activeView.querySelector("h1"));
+    target.focus({ preventScroll: true });
+    if (selected || route === "help") (paymentOptions.hidden ? target : paymentOptions).scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+  }
+}
+
+function renderPrivateFields() {
+  const container = byId("private-fields");
+  const fields = [
+    { key: "name", text: "稱呼", length: 40, type: "text" },
+    { key: "relation", text: "關係", length: 40, type: "text" },
+    { key: "phone", text: "電話", length: 30, type: "tel" },
+  ];
+
   plan.contacts.forEach((contact, index) => {
-    const row = document.createElement("div");
-    row.className = "contact-row";
-    const fields = [
-      { key: "name", label: `聯絡人 ${index + 1} · 稱呼`, placeholder: "例如：阿姨", type: "text" },
-      { key: "relation", label: "關係", placeholder: "例如：家人", type: "text" },
-      { key: "phone", label: "電話（選填）", placeholder: "建議只填已存通訊錄的號碼", type: "tel" },
-    ];
-    fields.forEach((field) => {
+    const group = document.createElement("fieldset");
+    const heading = document.createElement("legend");
+    heading.textContent = index === 0 ? "主要聯絡人" : "備用聯絡人 " + index;
+    group.append(heading);
+    for (const field of fields) {
+      if (index === 0 && field.key === "name") continue;
       const label = document.createElement("label");
-      const caption = document.createElement("span");
-      caption.textContent = field.label;
       const input = document.createElement("input");
-      input.type = field.type;
-      input.maxLength = field.key === "phone" ? 30 : 40;
-      input.placeholder = field.placeholder;
-      input.value = contact[field.key] ?? "";
-      input.autocomplete = "off";
-      input.dataset.contactIndex = String(index);
-      input.dataset.contactKey = field.key;
-      input.setAttribute("aria-label", field.label);
-      input.addEventListener("input", () => {
-        plan.contacts[index][field.key] = input.value;
-        savePlan();
-      });
-      label.append(caption, input);
-      row.append(label);
-    });
-    list.append(row);
+      input.id = "contact-" + index + "-" + field.key;
+      label.htmlFor = input.id;
+      label.textContent = field.text + "（選填）";
+      Object.assign(input, { maxLength: field.length, type: field.type, autocomplete: "off" });
+      group.append(label, input);
+    }
+    container.append(group);
   });
 }
 
-function renderScenarios() {
-  const list = document.querySelector("#practice-list");
-  scenarios.forEach((scenario, index) => {
-    const card = document.createElement("article");
-    card.className = "practice-card";
-    const top = document.createElement("div");
-    top.className = "practice-top";
-    const count = document.createElement("span");
-    count.className = "practice-index";
-    count.textContent = `情境 0${index + 1}`;
-    top.append(count);
-    const title = document.createElement("h2");
-    title.textContent = scenario.title;
-    const question = document.createElement("p");
-    question.textContent = scenario.situation;
-    const choices = document.createElement("div");
-    choices.className = "choice-list";
-    const feedback = document.createElement("p");
-    feedback.className = "practice-feedback";
-    feedback.setAttribute("aria-live", "polite");
-    scenario.options.forEach((option, optionIndex) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "answer-button";
-      button.textContent = option;
-      button.addEventListener("click", () => {
-        choices.querySelectorAll("button").forEach((choice, currentIndex) => {
-          choice.disabled = true;
-          if (currentIndex === scenario.answer) choice.classList.add("is-correct");
-          else if (currentIndex === optionIndex) choice.classList.add("is-wrong");
-        });
-        feedback.textContent = optionIndex === scenario.answer
-          ? scenario.feedback
-          : `再想一想：${scenario.feedback}`;
-        feedback.classList.toggle("is-wrong", optionIndex !== scenario.answer);
-      });
-      choices.append(button);
-    });
-    card.append(top, title, question, choices, feedback);
-    list.append(card);
+function fillForm() {
+  nameInput.value = plan.contacts[0].name;
+  byId("verify").value = plan.verify[0];
+  byId("safe-word").value = plan.safeWord;
+  plan.contacts.forEach((contact, index) => {
+    for (const [field, value] of Object.entries(contact)) {
+      const input = byId("contact-" + index + "-" + field);
+      if (input) input.value = value;
+    }
   });
+  byId("form-status").textContent = "";
 }
 
-function appendListItem(list, text, emptyLabel) {
-  const item = document.createElement("li");
-  const marker = document.createElement("span");
-  marker.className = "list-mark";
-  marker.textContent = text ? "✓" : "·";
-  const label = document.createElement("span");
-  label.textContent = text || emptyLabel;
-  if (!text) item.className = "empty-item";
-  item.append(marker, label);
-  list.append(item);
+function renderCard() {
+  const contact = plan.contacts[0];
+  const hasContacts = plan.contacts.some((person) => person.name);
+  if (hasContacts) {
+    byId("card-verification").textContent = methodGuidance[methods.indexOf(plan.verify[0])];
+  } else {
+    byId("card-verification").textContent = "以通訊錄原有的電話聯絡可信任的家人，或自行找官方客服。";
+  }
+  const localContact = byId("local-contact");
+  localContact.hidden = !contact.name;
+  localContact.textContent = contact.name ? "此裝置上的聯絡人：" + contact.name : "";
+  const number = contact.phone.replace(/[\s()-]/g, "");
+  if (contact.name && /^\+?\d{5,20}$/.test(number)) {
+    const call = document.createElement("a");
+    call.href = "tel:" + number;
+    call.textContent = "撥打聯絡人";
+    localContact.append(" · ", call);
+  }
+  byId("copy-fallback").hidden = true;
+  byId("copy-text").value = "";
+  byId("family-link").firstChild.textContent = hasContacts ? "開啟家庭小卡 " : "建立家庭小卡 ";
+  byId("form-title").textContent = hasContacts ? "編輯應急卡" : "建立應急卡";
 }
 
-function updateCard() {
-  document.querySelector("#plan-first-step").textContent = plan.firstStep || defaultPlan.firstStep;
-  const contacts = document.querySelector("#plan-contact-list");
-  contacts.replaceChildren();
-  const activeContacts = plan.contacts.filter((contact) => contact.name.trim());
-  if (!activeContacts.length) appendListItem(contacts, "", "尚未設定聯絡人");
-  activeContacts.forEach((contact) => {
-    const label = [contact.name.trim(), contact.relation.trim(), contact.phone.trim()].filter(Boolean).join(" · ");
-    appendListItem(contacts, label, "");
+function saveForm(event) {
+  event.preventDefault();
+  const name = nameInput.value.trim();
+  if (!name) {
+    byId("form-status").textContent = "請填入聯絡人的稱呼，例如「姐姐」。";
+    nameInput.focus();
+    return;
+  }
+
+  const selectedMethod = byId("verify").value;
+  const contacts = plan.contacts.map((_, index) => ({
+    name: index === 0 ? name : byId("contact-" + index + "-name").value,
+    phone: byId("contact-" + index + "-phone").value,
+    relation: byId("contact-" + index + "-relation").value,
+  }));
+  const nextPlan = normalizePlan({
+    ...plan,
+    contacts,
+    verify: selectedMethod === plan.verify[0] ? plan.verify : [selectedMethod],
+    safeWord: byId("safe-word").value,
   });
-  const verification = document.querySelector("#plan-verification-list");
-  verification.replaceChildren();
-  if (!plan.verify.length) appendListItem(verification, "", "尚未選擇查證方式");
-  plan.verify.forEach((method) => appendListItem(verification, method, ""));
-  document.querySelector("#safe-word-wrap").hidden = !plan.safeWord.trim();
-  document.querySelector("#plan-safe-word").textContent = plan.safeWord.trim();
+  if (!writePlan(nextPlan)) {
+    byId("form-status").textContent = "小卡未儲存，請檢查此瀏覽器的儲存設定。";
+    return;
+  }
+
+  fillForm();
+  renderCard();
+  byId("card-title").focus();
+  showNotice("家庭小卡已儲存到這台裝置。");
 }
 
-function updateDashboard() {
-  const total = plan.contacts.filter((contact) => contact.name.trim()).length;
-  const privacy = document.querySelector(".privacy-chip");
-  if (privacy) privacy.title = `${total} 位可信任聯絡人已設定；資料存在本機瀏覽器`;
-}
-
-function setFormFromPlan() {
-  document.querySelectorAll('input[name="verify"]').forEach((input) => {
-    input.checked = plan.verify.includes(input.value);
-  });
-  document.querySelector("#safe-word").value = plan.safeWord;
-  document.querySelector("#first-step").value = plan.firstStep;
-  const status = document.querySelector("#save-status");
-  if (status) status.textContent = localStorage.getItem(STORAGE_KEY) ? "已儲存在本機瀏覽器" : "只儲存在本機瀏覽器";
+async function copyReminder() {
+  const message = [
+    "家安小卡｜遇到可疑要求",
+    "1. 先停止對話，不按連結、不轉帳、不提供驗證碼。",
+    "2. " + byId("card-verification").textContent,
+    "3. 臺灣可撥 165 諮詢。已匯款先聯絡銀行，有立即危險請打 110。",
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(message);
+    byId("copy-fallback").hidden = true;
+    showNotice("已複製家庭提醒，可貼到你們的家庭群組。");
+  } catch {
+    const field = byId("copy-text");
+    field.value = message;
+    byId("copy-fallback").hidden = false;
+    field.focus();
+    field.select();
+  }
 }
 
 function downloadBackup() {
   const payload = {
     app: "家安小卡",
     exportedAt: new Date().toISOString(),
-    note: "此備份包含你自行填寫的聯絡方式與家庭暗號，請妥善保存。",
+    note: "私人備份，包含本機聯絡資料與家庭暗號。",
     plan,
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = "家安小卡-本機備份.json";
   link.click();
-  URL.revokeObjectURL(link.href);
-  toast("備份已下載，請妥善保管");
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-async function copyReminder() {
-  const person = plan.contacts.find((contact) => contact.name.trim());
-  const personText = person ? `我先掛斷，改用原本存好的方式聯絡${person.name.trim()}一起查證。` : "我先停止對話，再找可信任的人獨立查證。";
-  const message = `遇到催促匯款、保密、提供驗證碼或分享螢幕的要求，先不要照做。${personText}需要協助時，在台灣可撥 165 諮詢；有人身安全疑慮請撥 110。`;
-  try {
-    await navigator.clipboard.writeText(message);
-    toast("提醒文字已複製");
-  } catch {
-    toast("目前無法存取剪貼簿，請手動複製頁面內容");
-  }
-}
-
-async function restoreBackup(file) {
+async function restoreBackup(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
   if (!file) return;
   if (file.size > 1024 * 1024) {
-    toast("備份檔超過 1 MB，沒有載入");
+    showNotice("備份檔超過 1 MB，沒有載入。");
     return;
   }
+
   try {
-    const payload = JSON.parse(await file.text());
-    if (!payload?.plan || typeof payload.plan !== "object" || !Array.isArray(payload.plan.contacts)) {
-      throw new Error("invalid backup format");
-    }
-    if (!window.confirm("還原會取代這台裝置目前儲存的應急卡。要繼續嗎？")) return;
-    const source = payload.plan;
-    const allowedMethods = new Set([...document.querySelectorAll('input[name="verify"]')].map((input) => input.value));
-    const allowedSteps = new Set([...document.querySelectorAll("#first-step option")].map((option) => option.value));
-    plan = {
-      contacts: Array.from({ length: 3 }, (_, index) => {
-        const contact = source.contacts[index] ?? {};
-        return {
-          name: typeof contact.name === "string" ? contact.name.slice(0, 40) : "",
-          relation: typeof contact.relation === "string" ? contact.relation.slice(0, 40) : "",
-          phone: typeof contact.phone === "string" ? contact.phone.slice(0, 30) : "",
-        };
-      }),
-      verify: Array.isArray(source.verify) ? source.verify.filter((item) => allowedMethods.has(item)) : [],
-      safeWord: typeof source.safeWord === "string" ? source.safeWord.slice(0, 40) : "",
-      firstStep: allowedSteps.has(source.firstStep) ? source.firstStep : defaultPlan.firstStep,
-    };
-    savePlan();
-    renderContacts();
-    setFormFromPlan();
-    toast("應急卡已從本機備份還原");
+    const { plan: backup } = JSON.parse(await file.text());
+    if (!backup || !Array.isArray(backup.contacts)) throw new Error("Invalid backup");
+    if (!window.confirm("還原會取代此裝置目前的應急卡。要繼續嗎？")) return;
+    if (!writePlan(normalizePlan(backup))) return;
+    fillForm();
+    renderCard();
+    showNotice("已還原家庭小卡。");
   } catch {
-    toast("無法讀取這份備份，請選擇家安小卡匯出的 JSON 檔");
+    showNotice("無法讀取備份，請選擇家安小卡匯出的 JSON 檔。");
   }
 }
 
-document.querySelectorAll("[data-nav]").forEach((button) => {
-  button.addEventListener("click", (event) => {
-    event.preventDefault();
-    const name = button.dataset.nav;
-    showView(name);
-    if (name === "plan") setFormFromPlan();
-  });
-});
+function clearPlan() {
+  if (!window.confirm("清除這台裝置的所有應急卡資料？此操作無法復原。")) return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    plan = structuredClone(defaultPlan);
+    fillForm();
+    renderCard();
+    showNotice("此裝置的小卡資料已清除。");
+  } catch {
+    showNotice("瀏覽器未能清除小卡資料。");
+  }
+}
 
-document.querySelectorAll('input[name="verify"]').forEach((input) => {
-  input.addEventListener("change", () => {
-    plan.verify = [...document.querySelectorAll('input[name="verify"]:checked')].map((item) => item.value);
-    savePlan();
-  });
-});
+function renderScenarios() {
+  const list = byId("practice-list");
+  const picker = byId("practice-picker");
+  const select = byId("practice-select");
+  const previous = byId("practice-prev");
+  const next = byId("practice-next");
+  const sceneButtons = [];
+  const panels = [];
+  let current = 0;
 
-document.querySelector("#safe-word").addEventListener("input", (event) => {
-  plan.safeWord = event.target.value;
-  savePlan();
-});
-document.querySelector("#first-step").addEventListener("change", (event) => {
-  plan.firstStep = event.target.value;
-  savePlan();
-});
-document.querySelector("#plan-form").addEventListener("submit", (event) => {
+  scenarios.forEach((scenario, sceneIndex) => {
+    const article = document.createElement("article");
+    const title = document.createElement("h2");
+    const question = document.createElement("p");
+    const choices = document.createElement("div");
+    const feedback = document.createElement("p");
+
+    article.className = "panel practice-card";
+    title.textContent = scenario.title;
+    title.tabIndex = -1;
+    question.textContent = scenario.situation;
+    choices.className = "choice-list";
+    feedback.className = "practice-feedback";
+    feedback.setAttribute("role", "status");
+
+    const buttons = scenario.options.map((option, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button-secondary answer-button";
+      button.textContent = option;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => {
+        buttons.forEach((choice, current) => {
+          choice.setAttribute("aria-pressed", String(current === index));
+          choice.classList.toggle("is-correct", current === scenario.answer);
+          choice.classList.toggle("is-wrong", current === index && index !== scenario.answer);
+        });
+        const explanation = scenario.feedback.replace(/^正確。|^正確做法是/, "");
+        feedback.classList.toggle("needs-review", index !== scenario.answer);
+        feedback.textContent = (index === scenario.answer ? "答對了。" : "建議的下一步。") + explanation;
+      });
+      return button;
+    });
+    choices.append(...buttons);
+    article.append(title, question, choices, feedback);
+    list.append(article);
+    panels.push({ article, title });
+
+    const sceneButton = document.createElement("button");
+    const number = document.createElement("span");
+    sceneButton.type = "button";
+    number.className = "practice-number";
+    number.textContent = sceneIndex + 1;
+    number.setAttribute("aria-hidden", "true");
+    sceneButton.append(number, scenario.title);
+    sceneButton.addEventListener("click", () => showScene(sceneIndex, true));
+    picker.append(sceneButton);
+    sceneButtons.push(sceneButton);
+    select.add(new Option(scenario.title, sceneIndex));
+  });
+
+  function showScene(index, focus) {
+    current = index;
+    panels.forEach(({ article }, sceneIndex) => {
+      article.hidden = sceneIndex !== index;
+      if (sceneIndex === index) sceneButtons[sceneIndex].setAttribute("aria-current", "true");
+      else sceneButtons[sceneIndex].removeAttribute("aria-current");
+    });
+    select.value = String(index);
+    previous.disabled = index === 0;
+    next.disabled = index === panels.length - 1;
+    byId("practice-count").textContent = `第 ${index + 1} 題 / 共 ${panels.length} 題`;
+    if (focus) panels[index].title.focus();
+  }
+
+  select.addEventListener("change", () => showScene(Number(select.value), false));
+  previous.addEventListener("click", () => showScene(current - 1, true));
+  next.addEventListener("click", () => showScene(current + 1, true));
+  showScene(0, false);
+}
+
+window.addEventListener("hashchange", () => renderRoute(true));
+document.querySelector(".skip-link").addEventListener("click", (event) => {
   event.preventDefault();
-  savePlan(true);
+  const heading = document.querySelector("[data-view]:not([hidden]) h1");
+  heading.focus();
 });
-document.querySelector("#print-button").addEventListener("click", () => window.print());
-document.querySelector("#download-button").addEventListener("click", downloadBackup);
-document.querySelector("#import-button").addEventListener("click", () => document.querySelector("#import-file").click());
-document.querySelector("#import-file").addEventListener("change", (event) => {
-  restoreBackup(event.target.files?.[0]);
-  event.target.value = "";
-});
-document.querySelector("#copy-button").addEventListener("click", copyReminder);
-document.querySelector("#clear-button").addEventListener("click", () => {
-  if (!window.confirm("清除這台裝置上儲存的聯絡人與家庭暗號？此操作無法復原。")) return;
-  localStorage.removeItem(STORAGE_KEY);
-  plan = structuredClone(defaultPlan);
-  setFormFromPlan();
-  renderContacts();
-  updateCard();
-  updateDashboard();
-  toast("本機資料已清除");
-});
+nameInput.addEventListener("input", () => { byId("form-status").textContent = ""; });
+byId("plan-form").addEventListener("submit", saveForm);
+byId("copy-button").addEventListener("click", copyReminder);
+byId("print-button").addEventListener("click", () => window.print());
+byId("download-button").addEventListener("click", downloadBackup);
+byId("import-file").addEventListener("change", restoreBackup);
+byId("clear-button").addEventListener("click", clearPlan);
 
-renderContacts();
+renderPrivateFields();
+fillForm();
+renderCard();
 renderScenarios();
-setFormFromPlan();
-updateCard();
-updateDashboard();
+renderRoute(false);
 
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }

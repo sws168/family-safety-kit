@@ -1,146 +1,296 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#103b36">
-    <meta name="description" content="離線建立家庭反詐應急小卡，預先約定查證方式與可信任聯絡人。">
-    <title>家安小卡｜家庭反詐應急計畫</title>
-    <link rel="icon" href="./icon.svg" type="image/svg+xml">
-    <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="stylesheet" href="./styles.css">
-  </head>
-  <body>
-    <a class="skip-link" href="#main">跳到主要內容</a>
-    <header class="topbar">
-      <a class="brand" href="#home" aria-label="家安小卡首頁" data-nav="home">
-        <span class="brand-mark" aria-hidden="true">安</span>
-        <span><strong>家安小卡</strong><small>家庭反詐應急計畫</small></span>
-      </a>
-      <nav class="topnav" aria-label="主要導覽">
-        <button class="nav-button is-active" type="button" data-nav="home">總覽</button>
-        <button class="nav-button" type="button" data-nav="plan">設定應急卡</button>
-        <button class="nav-button" type="button" data-nav="practice">情境練習</button>
-        <button class="nav-button" type="button" data-nav="card">我的小卡</button>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ef">
+  <meta name="description" content="遇到可疑來電、已轉帳或交出驗證碼，照臺灣官方指引找到下一步。也可和家人建立離線應急卡。">
+  <title>家安小卡｜家庭防詐與應變</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <script type="module" src="./catalog.js"></script>
+  <script type="module" src="./missions.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要內容</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#home"><img src="./icon.svg" width="38" height="38" alt=""><strong>家安小卡</strong></a>
+      <nav aria-label="主要導覽">
+        <a href="#home" data-nav>立即應變</a>
+        <a href="#card" data-nav>家庭小卡</a>
+        <a href="#practice" data-nav>長輩防詐</a>
+        <a href="#kids" data-nav>兒童安全</a>
       </nav>
-      <span class="privacy-chip"><span class="privacy-dot"></span>只存在這台裝置</span>
-    </header>
+      <a class="header-phone" href="tel:165" aria-label="撥打臺灣 165 反詐騙諮詢專線">165 <span>反詐專線</span></a>
+    </div>
+  </header>
 
-    <main id="main" class="shell">
-      <section class="view" data-view="home">
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span>先約好，臨場才不慌</p>
-            <h1>遇到催促和轉帳，<br><span>先停一下，再查證。</span></h1>
-            <p class="hero-lede">和家人預先約定可信任的回撥方式、緊急聯絡人與安全暗號。遇到可疑來電或訊息時，打開小卡照著做。</p>
-            <div class="hero-actions">
-              <button class="button button-primary" type="button" data-nav="plan">建立我的應急卡 <span aria-hidden="true">→</span></button>
-              <button class="button button-quiet" type="button" data-nav="practice">先練習識詐</button>
-            </div>
-            <div class="hero-note"><span class="note-icon" aria-hidden="true">i</span><span>不需要填銀行帳密、驗證碼或身分證資料。電話與暗號只保存在你的瀏覽器。</span></div>
+  <main id="main" class="shell">
+    <section data-view="home">
+      <header class="action-hero">
+        <div>
+          <p class="eyebrow">臺灣家庭安全工具箱</p>
+          <h1 tabindex="-1"><span>現在有狀況？</span><wbr><span>先停下來。</span></h1>
+          <p>掛斷或停止回覆，再選下面最符合的狀況。</p>
+        </div>
+        <aside class="hotline" aria-label="臺灣緊急求助">
+          <a href="tel:165"><strong>165</strong><span>反詐騙諮詢</span></a>
+          <p>有立即危險，請打 <a href="tel:110">110</a></p>
+        </aside>
+      </header>
+
+      <section class="response" id="help" aria-labelledby="help-title">
+        <h2 id="help-title" tabindex="-1">你現在遇到哪一種狀況？</h2>
+        <div class="response-layout">
+          <nav class="situations" aria-label="選擇目前狀況">
+            <a href="#suspicious" data-case-link><span class="case-icon" aria-hidden="true">?</span><span>收到可疑來電或訊息</span><span aria-hidden="true">→</span></a>
+            <a href="#sent" data-case-link><span class="case-icon urgent" aria-hidden="true">!</span><span>已付款或轉幣</span><span aria-hidden="true">→</span></a>
+            <a href="#code" data-case-link><span class="case-icon" aria-hidden="true">#</span><span>已交出密碼或驗證碼</span><span aria-hidden="true">→</span></a>
+            <a href="#remote" data-case-link><span class="case-icon" aria-hidden="true">↯</span><span>手機疑似被遠端操控</span><span aria-hidden="true">→</span></a>
+          </nav>
+          <div class="guides">
+            <nav id="payment-options" class="payment-options" aria-label="選擇付款方式" hidden>
+              <a href="#sent">銀行轉帳</a><a href="#card-payment">信用卡</a><a href="#crypto-payment">虛擬幣</a>
+            </nav>
+            <article class="guide" id="suspicious" data-case>
+              <h3 tabindex="-1">先掛斷，再獨立查證</h3>
+              <ol class="steps">
+                <li><div><strong>停止對話與操作</strong><p>先不匯款、不開連結、不提供驗證碼，也不分享螢幕。</p></div></li>
+                <li><div><strong>從自己知道的管道聯絡</strong><p>回撥通訊錄裡原有的家人電話。對方自稱銀行或平台時，請自行開啟官方 App，或查卡片背面的客服電話。</p></div></li>
+                <li><div><strong>仍有疑問就打 165</strong><p>保留原訊息或來電時間，方便說明你收到什麼要求。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.1spc.npa.gov.tw/ch/app/faq/view?id=1879&module=faq&serno=9f84d5f3-5c31-40a9-a0cd-34f593d61b9b" target="_blank" rel="noreferrer">警政署指引 ↗</a></div>
+            </article>
+            <article class="guide" id="sent" data-case data-case-group="sent">
+              <h3 tabindex="-1">現在聯絡匯出銀行</h3>
+              <ol class="steps">
+                <li><div><strong>用官方客服電話通知匯出銀行</strong><p>說明交易時間、金額和收款帳戶，請銀行確認交易與可採取的攔阻措施。官方電話可從銀行官網、官方 App 或卡片背面查詢。</p></div></li>
+                <li><div><strong>撥打 165，並儘速向警方報案</strong><p>保留交易憑證、對話、來電紀錄和對方提供的資料。先聯絡銀行，不必等資料備齊。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.ncpd.gov.tw/sub/latestevent/Details.aspx?Parser=9%2C29%2C1145%2C685%2C%2C%2C21371" target="_blank" rel="noreferrer">警察局指引 ↗</a></div>
+            </article>
+            <article class="guide" id="card-payment" data-case data-case-group="sent">
+              <h3 tabindex="-1">現在聯絡發卡銀行</h3>
+              <ol class="steps">
+                <li><div><strong>用卡片背面的電話通知銀行</strong><p>告知疑似遭詐的刷卡或盜刷紀錄，請銀行依狀況協助鎖卡、掛失或處理疑義交易。</p></div></li>
+                <li><div><strong>保留刷卡通知與訂單</strong><p>記下金額與時間，保存對話及網址，依銀行與警方指引處理。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.tpc.moj.gov.tw/292885/976681/661783/1469002/post" target="_blank" rel="noreferrer">地檢署指引 ↗</a></div>
+            </article>
+            <article class="guide" id="crypto-payment" data-case data-case-group="sent">
+              <h3 tabindex="-1">停止轉幣，聯絡原交易平台</h3>
+              <ol class="steps">
+                <li><div><strong>從原有 App 或官網找客服</strong><p>向你實際用來轉出虛擬幣的平台回報。別再付出金費、稅金或解凍費，也不要交出助記詞或私鑰。</p></div></li>
+                <li><div><strong>保留可查證的資料，儘速報案</strong><p>保存交易雜湊（TXID）、收款地址、時間與對話。若同時有銀行匯款，也立即聯絡匯出銀行。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.cib.npa.gov.tw/ch/app/news/view?id=1887&amp;module=news&amp;serno=b4316ff9-f1f8-4d45-b094-5490896ee976" target="_blank" rel="noreferrer">刑事警察局案例 ↗</a></div>
+            </article>
+            <article class="guide" id="code" data-case>
+              <h3 tabindex="-1">立即保護帳戶</h3>
+              <ol class="steps">
+                <li><div><strong>銀行資料外洩，立即找銀行</strong><p>從卡片背面或自行開啟的官方 App 找客服。告知交出過哪些資料，請銀行協助確認交易及帳戶狀態。</p></div></li>
+                <li><div><strong>平台帳密外洩，從官方入口處理</strong><p>用安全的裝置修改密碼、登出其他裝置；若已無法登入，走平台官方帳號復原流程。</p></div></li>
+                <li><div><strong>檢查有沒有未授權交易</strong><p>若發現不明交易，儘速報警，也可撥 165 諮詢。保留來電或對話紀錄。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.tpc.moj.gov.tw/292885/976681/661783/1469002/post" target="_blank" rel="noreferrer">地檢署指引 ↗</a></div>
+            </article>
+            <article class="guide" id="remote" data-case>
+              <h3 tabindex="-1">立即讓可疑裝置離線</h3>
+              <ol class="steps">
+                <li><div><strong>關掉行動網路和 Wi-Fi</strong><p>若手機畫面自行操作，開啟飛航模式並確認 Wi-Fi 已關閉，或直接關機。</p></div></li>
+                <li><div><strong>改用另一支電話聯絡銀行</strong><p>從銀行官方管道請客服暫停相關功能並查詢交易。先別用可疑手機登入網銀或修改密碼。</p></div></li>
+                <li><div><strong>撥打 165 或向警方報案</strong><p>保留原手機狀態給警方採證，先不要刪除程式或恢復原廠設定。</p></div></li>
+              </ol>
+              <div class="guide-footer"><a href="tel:165">撥打 165 諮詢 ↗</a><a href="https://www.ncpd.gov.tw/latestevent/Details.aspx?Parser=9%2C7%2C59%2C26%2C%2C%2C21374" target="_blank" rel="noreferrer">警察局指引 ↗</a></div>
+            </article>
           </div>
-          <div class="hero-art" aria-label="家庭成員一起核對安全計畫的插畫" role="img">
-            <div class="sun-shape"></div>
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="art-card card-back"><span class="art-mini-line"></span><span class="art-mini-line short"></span><span class="art-mini-line"></span></div>
-            <div class="art-card card-front">
-              <div class="card-top"><span class="tiny-shield">✓</span><span>家庭查證小卡</span><span class="card-dots">•••</span></div>
-              <div class="card-title">先停、再問、再確認</div>
-              <div class="check-row"><span>01</span><span class="check-line"></span><span class="check-tick">✓</span></div>
-              <div class="check-row"><span>02</span><span class="check-line medium"></span><span class="check-tick">✓</span></div>
-              <div class="check-row"><span>03</span><span class="check-line short"></span><span class="check-tick">✓</span></div>
-              <div class="card-foot"><span>先用原本存的電話回撥</span><span class="arrow-mark">↗</span></div>
-            </div>
-            <div class="float-tag tag-left"><span>☎</span>熟悉的聯絡人</div>
-            <div class="float-tag tag-right"><span>✦</span>獨立查證</div>
-            <div class="plant plant-left"><i></i><i></i><b></b></div>
-            <div class="plant plant-right"><i></i><i></i><b></b></div>
-          </div>
         </div>
-
-        <div class="section-heading">
-          <div><p class="eyebrow">三個小步驟，先準備好</p><h2>把慌張的時刻，變成照著做的流程</h2></div>
-          <span class="section-kicker">約 3 分鐘</span>
-        </div>
-        <div class="step-grid">
-          <article class="step-card"><div class="step-number">01</div><div class="step-icon icon-contact" aria-hidden="true">⌕</div><h3>找出可信任的人</h3><p>選一至三位家人或朋友，填入你原本就有的聯絡方式。</p><button type="button" class="text-link" data-nav="plan">設定聯絡人 <span>→</span></button></article>
-          <article class="step-card"><div class="step-number">02</div><div class="step-icon icon-check" aria-hidden="true">✓</div><h3>約好獨立查證法</h3><p>不使用來電者提供的電話或連結，改用自己已知的管道確認。</p><button type="button" class="text-link" data-nav="plan">約定查證方式 <span>→</span></button></article>
-          <article class="step-card"><div class="step-number">03</div><div class="step-icon icon-practice" aria-hidden="true">↗</div><h3>遇到情境先練習</h3><p>用短情境練習如何回應催促、保密、轉帳和驗證碼要求。</p><button type="button" class="text-link" data-nav="practice">開始情境練習 <span>→</span></button></article>
-        </div>
-
-        <section class="pause-banner">
-          <div class="pause-symbol" aria-hidden="true">!</div>
-          <div><p class="eyebrow">記住這句就好</p><h2>緊急、保密、要匯款？先掛斷，用原本的聯絡方式查證。</h2><p>不要依照陌生來電指示操作 ATM、網路銀行或分享螢幕，也不要提供簡訊驗證碼。</p></div>
-          <button type="button" class="button button-light" data-nav="card">打開我的應急卡 <span aria-hidden="true">→</span></button>
-        </section>
       </section>
 
-      <section class="view" data-view="plan" hidden>
-        <div class="page-heading"><p class="eyebrow"><span class="eyebrow-line"></span>建立你的家庭版</p><h1>設定應急小卡</h1><p>只填遇到突發狀況時能幫上忙的資訊。完成後可列印或下載備份。</p></div>
-        <div class="form-layout">
-          <form id="plan-form" class="plan-form" autocomplete="off">
-            <section class="form-section">
-              <div class="form-title"><span class="form-step">1</span><div><h2>可信任的聯絡人</h2><p>請填已經存進手機通訊錄的人。可以先填一位。</p></div></div>
-              <div id="contacts" class="contact-list"></div>
-            </section>
-            <section class="form-section">
-              <div class="form-title"><span class="form-step">2</span><div><h2>約定查證方式</h2><p>被催促時先停止對話，改用你自行找到的聯絡方式。</p></div></div>
-              <div class="choice-grid">
-                <label class="choice-card"><input type="checkbox" name="verify" value="回撥原本儲存的電話"><span class="choice-check"></span><span><strong>回撥原本儲存的電話</strong><small>不要使用對方傳來的新號碼</small></span></label>
-                <label class="choice-card"><input type="checkbox" name="verify" value="親自找家人或同事確認"><span class="choice-check"></span><span><strong>親自找家人或同事確認</strong><small>透過另一個原本熟悉的管道</small></span></label>
-                <label class="choice-card"><input type="checkbox" name="verify" value="使用官方 App 或卡片背面客服"><span class="choice-check"></span><span><strong>自行開啟官方 App 或卡片</strong><small>從已安裝的 App 或卡片查找客服</small></span></label>
-                <label class="choice-card"><input type="checkbox" name="verify" value="先向 165 反詐騙專線查詢"><span class="choice-check"></span><span><strong>先向 165 反詐騙專線查詢</strong><small>台灣地區可撥 165 諮詢</small></span></label>
+      <section class="home-catalog" aria-labelledby="home-catalog-title">
+        <div><h2 id="home-catalog-title">查一種騙局</h2><p>用收到的話術或商品類別查找。</p></div>
+        <form id="home-search" role="search">
+          <label for="home-query">搜尋關鍵字</label>
+          <div class="home-search-fields"><input id="home-query" type="search" placeholder="保健品、USDT、解除分期" autocomplete="off"><button class="button button-primary" type="submit">查詢</button></div>
+        </form>
+      </section>
+
+      <section class="learning" aria-labelledby="learning-title">
+        <div class="learn-content">
+          <h2 id="learning-title">和家人一起練一遍</h2>
+          <div class="learn-grid">
+        <a class="learn-link learn-senior" href="#practice">
+          <span class="learn-mark" aria-hidden="true">✓</span>
+          <span><strong>陪長輩練防詐</strong><small>假親友、假投資、假檢警和常見訊息</small></span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="learn-link learn-kid" href="#kids">
+          <span class="learn-mark" aria-hidden="true">★</span>
+          <span><strong>陪孩子玩安全任務</strong><small>練習接送有變、走散和開口求助</small></span>
+          <span aria-hidden="true">→</span>
+        </a>
+          </div>
+        </div>
+        <div class="learn-art"><img src="./assets/family-at-home.jpg" alt="" width="1200" height="900" loading="lazy"></div>
+      </section>
+
+      <section class="family-banner" aria-labelledby="family-title">
+        <div><h2 id="family-title">和家人約好查證方式</h2><p>存一張應急卡，需要時就知道先打給誰。</p></div>
+        <a class="button button-secondary" href="#card" id="family-link">建立家庭小卡 <span aria-hidden="true">→</span></a>
+      </section>
+    </section>
+
+    <section data-view="card" hidden>
+      <header class="editorial-banner card-banner">
+        <div class="page-heading"><h1 tabindex="-1">家庭小卡</h1><p>把可信任的人和查證方式約好，遇到狀況就知道從哪裡開始。</p></div>
+        <div class="editorial-art"><img src="./assets/family-plan.jpg" alt="" width="1050" height="350" loading="lazy"></div>
+      </header>
+      <div class="card-layout">
+        <form id="plan-form" class="panel">
+          <h2 id="form-title">建立應急卡</h2>
+          <p class="form-note">資料只存於此瀏覽器。試用時可填「家人」等稱呼。</p>
+          <label for="contact-name">可信任聯絡人的稱呼</label>
+          <input id="contact-name" maxlength="40" required autocomplete="off" placeholder="例如：姐姐">
+          <label for="verify">約定的查證方式</label>
+          <select id="verify">
+            <option value="回撥原本儲存的電話">回撥原本儲存的電話</option>
+            <option value="親自找家人或同事確認">當面或另外找家人確認</option>
+            <option value="使用官方 App 或卡片背面客服">用官方 App 或卡片背面客服</option>
+            <option value="先向 165 反詐騙專線查詢">向臺灣 165 諮詢</option>
+          </select>
+          <details class="advanced">
+            <summary>更多聯絡人與私人資料</summary>
+            <div id="private-fields"></div>
+            <label for="safe-word">家庭暗號（選填）</label>
+            <input id="safe-word" type="password" maxlength="40" autocomplete="off" aria-describedby="safe-word-hint">
+            <small id="safe-word-hint">暗號只保留在此裝置與私人備份。仍要用原有的聯絡方式查證。</small>
+          </details>
+          <button class="button button-primary" type="submit">儲存小卡</button>
+          <p class="form-status" id="form-status" role="status"></p>
+        </form>
+        <section class="card-preview" aria-labelledby="preview-title">
+          <h2 id="preview-title">分享預覽</h2>
+          <article class="print-card" aria-labelledby="card-title">
+            <p class="eyebrow">家安小卡</p>
+            <h3 id="card-title" tabindex="-1">先停下來，分開查證</h3>
+            <ol class="steps">
+              <li><div><strong>先停止對話</strong><p>先不按連結、不操作轉帳、不提供驗證碼。</p></div></li>
+              <li><div><strong>用自己原本就有的管道</strong><p id="card-verification">以通訊錄原有的電話聯絡可信任的家人，或自行找官方客服。</p></div></li>
+              <li><div><strong>臺灣 165 反詐騙諮詢</strong><p>已匯款先聯絡銀行；有立即危險請打 110。</p></div></li>
+            </ol>
+          </article>
+          <div class="card-tools">
+            <p id="local-contact" hidden></p>
+            <div class="actions">
+              <button class="button button-primary" type="button" id="copy-button">複製給家人</button>
+            </div>
+            <p class="form-note">分享文字與列印版會隱藏聯絡人、電話和家庭暗號。</p>
+            <div id="copy-fallback" hidden><label for="copy-text">請手動複製</label><textarea readonly id="copy-text" rows="6"></textarea></div>
+            <details class="advanced">
+              <summary>管理本機資料</summary>
+              <p>私人備份包含你填寫的聯絡人和暗號，請自行妥善保管。</p>
+              <div class="actions">
+                <button class="button button-secondary" type="button" id="print-button">列印／存成 PDF</button>
+                <button class="button button-secondary" type="button" id="download-button">下載私人備份</button>
+                <label class="import-label">還原備份 <input type="file" id="import-file" accept=".json,application/json"></label>
               </div>
-            </section>
-            <section class="form-section">
-              <div class="form-title"><span class="form-step">3</span><div><h2>自訂家庭暗號（選填）</h2><p>用來增加一層核對，不是密碼或驗證碼。不要用生日、地址或金融密碼。</p></div></div>
-              <label class="field-label" for="safe-word">只讓家人知道的一句短語</label>
-              <input id="safe-word" class="text-input" type="text" maxlength="40" placeholder="例如：我們第一次露營帶的那本書" autocomplete="off">
-              <p class="field-hint">暗號不能取代回撥或其他獨立查證；不要在公開場合展示。</p>
-            </section>
-            <section class="form-section">
-              <div class="form-title"><span class="form-step">4</span><div><h2>家人約定的第一步</h2><p>選一個所有家庭成員都能記住的起手式。</p></div></div>
-              <label class="field-label" for="first-step">我們遇到可疑要求時，第一步是</label>
-              <select id="first-step" class="text-input">
-                <option value="先掛斷或停止回覆，不按連結、不操作轉帳。">先掛斷或停止回覆，不按連結、不操作轉帳。</option>
-                <option value="先找另一位可信任家人，用原本存好的號碼回撥查證。">先找另一位可信任家人，用原本存好的號碼回撥查證。</option>
-                <option value="不提供驗證碼、不分享螢幕，再從官方 App 自行查詢。">不提供驗證碼、不分享螢幕，再從官方 App 自行查詢。</option>
-              </select>
-            </section>
-            <div class="form-actions"><button class="button button-primary" type="submit">儲存這張小卡 <span aria-hidden="true">✓</span></button><span id="save-status" class="save-status" aria-live="polite">只儲存在本機瀏覽器</span></div>
-          </form>
-          <aside class="side-note">
-            <div class="side-note-icon" aria-hidden="true">⌂</div><h3>資料留在你的裝置</h3><p>這個 App 不會把聯絡方式傳到網路。公開、共用或借用的裝置請不要填個人資料。</p>
-            <div class="side-note-rule"></div><h3>如果已經匯款或提供資料</h3><p>立即透過銀行或支付工具的官方管道聯絡客服；在台灣可撥 165 詢問，若有人身安全疑慮請撥 110。</p><a href="https://165.npa.gov.tw/" target="_blank" rel="noreferrer">警政署 165 全民防騙網 ↗</a>
-          </aside>
-        </div>
-      </section>
-
-      <section class="view" data-view="practice" hidden>
-        <div class="page-heading"><p class="eyebrow"><span class="eyebrow-line"></span>不用等真的遇到才想</p><h1>三分鐘情境練習</h1><p>選出你下一步會做的事。練習資料只在本頁運作，不會記錄作答。</p></div>
-        <div id="practice-list" class="practice-list"></div>
-        <div class="practice-footer"><span>記得：先停止對話，再用獨立管道確認。</span><a href="https://165.npa.gov.tw/" target="_blank" rel="noreferrer">查看台灣官方防詐資訊 ↗</a></div>
-      </section>
-
-      <section class="view" data-view="card" hidden>
-        <div class="page-heading"><p class="eyebrow"><span class="eyebrow-line"></span>需要時照著順序走</p><h1>我的家庭應急卡</h1><p>你可以把這頁列印成紙本，放在全家都找得到的地方。</p></div>
-        <article class="emergency-card print-area">
-          <div class="emergency-head"><div><p class="eyebrow">家庭反詐應急計畫</p><h2>先停下來，分開查證</h2></div><span class="emergency-badge">SAFE PLAN</span></div>
-          <div class="first-step-box"><span class="first-step-icon" aria-hidden="true">1</span><div><small>我們的第一步</small><strong id="plan-first-step">先掛斷或停止回覆，不按連結、不操作轉帳。</strong></div></div>
-          <div class="card-columns">
-            <section><h3>可信任的聯絡人</h3><ul id="plan-contact-list" class="plan-contact-list"></ul></section>
-            <section><h3>我們約好的查證方式</h3><ul id="plan-verification-list" class="plan-verification-list"></ul></section>
+              <button class="text-button" type="button" id="clear-button">清除這台裝置的資料</button>
+            </details>
           </div>
-          <div id="safe-word-wrap" class="safe-word-box" hidden><span>家庭暗號（請私下確認）</span><strong id="plan-safe-word"></strong></div>
-          <div class="emergency-bottom"><div><strong>不要提供</strong><span>簡訊驗證碼・網銀密碼・螢幕分享・提款卡</span></div><div class="help-number"><strong>台灣求助</strong><span>165 反詐諮詢　・　110 緊急報案</span></div></div>
-        </article>
-        <div class="card-actions"><button type="button" class="button button-primary" id="print-button">列印／另存 PDF <span aria-hidden="true">⤓</span></button><button type="button" class="button button-quiet" id="download-button">下載 JSON 備份</button><button type="button" class="button button-quiet" id="import-button">還原 JSON 備份</button><input id="import-file" type="file" accept=".json,application/json" hidden><button type="button" class="button button-quiet" id="copy-button">複製給家人的提醒</button><button type="button" class="button button-quiet" id="clear-button">清除本機資料</button></div>
-        <p class="card-disclaimer">本小卡是家庭預先準備工具，不會判斷來電真假，也不能取代警方、銀行或支付機構的正式協助。台灣以外地區請使用所在地的官方求助管道。</p>
-      </section>
+        </section>
+      </div>
+    </section>
 
-      <footer class="site-footer"><span>家安小卡 · 離線優先的家庭練習工具 · <a href="https://github.com/jiabaow326-cpu/family-safety-kit" target="_blank" rel="noreferrer">檢視原始碼</a></span><span>台灣官方資訊：<a href="https://165.npa.gov.tw/" target="_blank" rel="noreferrer">165 全民防騙網</a> · <a href="https://www.npa.gov.tw/en/app/folder/8032" target="_blank" rel="noreferrer">警政署緊急專線</a></span></footer>
-    </main>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="./app.js"></script>
-  </body>
+    <section data-view="practice" hidden>
+      <header class="editorial-banner practice-banner">
+        <div class="page-heading"><p class="eyebrow">長輩防詐練習</p><h1 tabindex="-1"><span>這通電話，</span><wbr><span>該怎麼查證？</span></h1><p>先選一個生活情境，說說你會怎麼做，再一起看答案。</p></div>
+        <div class="editorial-art"><img src="./assets/check-the-number.jpg" alt="" width="1000" height="667" loading="lazy"></div>
+      </header>
+      <div class="practice-layout">
+        <div class="practice-navigation">
+          <nav aria-label="選擇練習情境" class="practice-picker" id="practice-picker"></nav>
+          <div class="practice-mobile"><label for="practice-select">選擇練習情境</label><select id="practice-select"></select></div>
+        </div>
+        <div class="practice-stage">
+          <div id="practice-list"></div>
+          <div class="practice-controls">
+            <button class="button button-secondary" type="button" id="practice-prev"><span aria-hidden="true">←</span> 上一題</button>
+            <p id="practice-count" role="status"></p>
+            <button class="button button-primary" type="button" id="practice-next">下一題 <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="senior-tip">
+        <div><strong>先掛斷，再自己找電話。</strong><p>來電顯示、聲音、照片和群組其他人的說法，都不能代替獨立查證。</p></div>
+        <div class="actions">
+          <a class="button button-secondary" href="#library">查閱騙局圖鑑 <span aria-hidden="true">→</span></a>
+          <a href="#card">和家人約好查證方式</a>
+          <a href="https://www.npa.gov.tw/ch/app/data/view?id=19146&module=wg036&serno=97fe77b6-c153-443d-94bc-196a8d4447b2" target="_blank" rel="noreferrer">警政署防詐資訊 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="library" hidden>
+      <div class="catalog-intro">
+        <div class="page-heading"><h1 tabindex="-1">常見騙局圖鑑</h1><p>查詢你看到的商品或話術，找到可疑信號與查證方式。</p></div>
+        <div class="catalog-toolbar">
+          <div><label for="topic-query">搜尋話術或關鍵字</label><input type="search" id="topic-query" placeholder="例如：保健品、USDT、保證金" autocomplete="off"></div>
+          <div><label for="topic-category">分類</label><select id="topic-category"><option value="">全部主題</option></select></div>
+        </div>
+      </div>
+      <p id="topic-count" class="catalog-count" role="status"></p>
+      <a href="#library" id="topic-back" class="button button-secondary" hidden>← 返回全部騙局</a>
+      <div id="topic-list" class="catalog-list"></div>
+      <div class="catalog-empty" id="topic-empty" hidden><p>找不到符合的主題。可以試試較短的關鍵字，或切回「全部主題」。</p><button id="topic-reset" type="button" class="button button-secondary">清除篩選</button></div>
+      <div class="family-banner">
+        <div><h2>已經付款、交出資料了？</h2><p>先停止操作，依現在遇到的狀況處理。</p></div>
+        <a class="button button-secondary" href="#help">查看應變步驟 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section data-view="kids" class="kids" hidden>
+      <div class="kids-intro">
+        <div><p class="eyebrow">親子一起玩 · 建議 6–12 歲</p><h1 tabindex="-1">安全小隊出任務</h1><p>在四個場景裡完成八個任務。選出下一步，再練習把求助的話說出來。</p></div>
+        <img class="mission-art" src="./assets/safety-scouts.jpg" alt="" width="900" height="600" loading="lazy">
+      </div>
+      <div class="game-layout">
+        <section class="game-board" aria-labelledby="mission-title">
+          <div class="game-top">
+            <p id="mission-count"></p>
+            <ol id="mission-progress" aria-label="場景進度"></ol>
+          </div>
+          <h2 id="mission-title" tabindex="-1"></h2>
+          <p id="mission-story"></p>
+          <p id="mission-instruction" class="mission-instruction"></p>
+          <div id="mission-map" class="mission-map">
+            <div id="mission-scene" class="mission-scene" aria-hidden="true"></div>
+            <div id="mission-answers" class="choice-list"></div>
+          </div>
+          <p id="mission-feedback" class="mission-feedback" role="status"></p>
+          <button class="button game-next" id="mission-next" type="button" hidden></button>
+          <a class="button button-secondary" href="#card" id="mission-save" hidden>把家裡的約定存下來</a>
+        </section>
+        <aside class="coach-panel" aria-labelledby="coach-title">
+          <h2 id="coach-title">給陪玩的家長</h2>
+          <p id="mission-coach"></p>
+          <p>請孩子說一位接送有變時可以找的老師，或指出在商場裡能求助的服務台。</p>
+          <p>事先約好接送變更怎麼通知，外出時約好走散要在哪裡等，以及誰能幫忙。</p>
+          <p>遇到立即危險，請大人協助並打臺灣 <a href="tel:110">110</a>。</p>
+          <a href="https://sab.tainan.gov.tw/News_Content.aspx?n=21215&s=4376148" target="_blank" rel="noreferrer">臺南市家防中心提醒 ↗</a>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p class="footer-brand"><img src="./icon.svg" width="26" height="26" alt=""><strong>家安小卡</strong></p>
+      <div><a href="https://165.npa.gov.tw/" target="_blank" rel="noreferrer">165 全民防騙網 ↗</a><a href="https://github.com/sws168/family-safety-kit" target="_blank" rel="noreferrer">原始碼 ↗</a></div>
+    </div>
+  </footer>
+  <p id="notice" class="notice" role="status"></p>
+</body>
 </html>
